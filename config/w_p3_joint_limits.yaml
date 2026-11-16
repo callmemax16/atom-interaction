@@ -1,0 +1,37 @@
+unit: rad
+
+joints:
+  right_shoulder_roll_joint:
+    lower: -3.14
+    upper: 0.43
+    zero: 0.0
+
+  right_shoulder_pitch_joint:
+    lower: -2.97
+    upper: 2.97
+    zero: 0.0
+
+  right_shoulder_yaw_joint:
+    lower: -2.97
+    upper: 2.97
+    zero: 0.0
+
+  right_elbow_pitch_joint:
+    lower: -0.87
+    upper: 3.14
+    zero: 0.0
+
+  right_elbow_roll_joint:
+    lower: -2.97
+    upper: 2.97
+    zero: 0.0
+
+  right_wirst_pitch_joint:
+    lower: -1.57
+    upper: 1.57
+    zero: 0.0
+
+  right_wirst_yaw_joint:
+    lower: -1.57
+    upper: 1.57
+    zero: 0.0
