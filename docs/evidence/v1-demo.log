@@ -1,0 +1,18 @@
+[INFO] [1795591631.141710004] [trajectory_executor]: 等待 Action Server：/atom_w_p3_joint_trajectory_controller/follow_joint_trajectory
+[INFO] [1795591631.146072778] [trajectory_executor]: 发送动作 raise_right_arm：1 个轨迹点
+[INFO] [1795591631.164583663] [trajectory_executor]: 动作 raise_right_arm 已被接受，等待执行结果
+[INFO] [1795591641.117252493] [trajectory_executor]: 动作 raise_right_arm 执行成功
+[INFO] [1795591641.119577097] [trajectory_executor]: 动作 raise_right_arm 完成，开始执行 reset
+[INFO] [1795591641.121162084] [trajectory_executor]: 等待 Action Server：/atom_w_p3_joint_trajectory_controller/follow_joint_trajectory
+[INFO] [1795591641.125276376] [trajectory_executor]: 发送动作 reset：1 个轨迹点
+[INFO] [1795591641.126673311] [trajectory_executor]: 动作 reset 已被接受，等待执行结果
+[INFO] [1795591651.327180574] [trajectory_executor]: 动作 reset 执行成功
+[INFO] [1795591665.337779078] [trajectory_executor]: 等待 Action Server：/atom_w_p3_joint_trajectory_controller/follow_joint_trajectory
+[INFO] [1795591668.342329964] [trajectory_executor]: 发送动作 wave_right_hand：6 个轨迹点
+[INFO] [1795591668.344876456] [trajectory_executor]: 动作 wave_right_hand 已被接受，等待执行结果
+[INFO] [1795591699.149862717] [trajectory_executor]: 动作 wave_right_hand 执行成功
+[INFO] [1795591699.150977838] [trajectory_executor]: 动作 wave_right_hand 完成，开始执行 reset
+[INFO] [1795591699.151322658] [trajectory_executor]: 等待 Action Server：/atom_w_p3_joint_trajectory_controller/follow_joint_trajectory
+[INFO] [1795591699.152668096] [trajectory_executor]: 发送动作 reset：1 个轨迹点
+[INFO] [1795591699.155054618] [trajectory_executor]: 动作 reset 已被接受，等待执行结果
+[INFO] [1795591709.207814138] [trajectory_executor]: 动作 reset 执行成功
