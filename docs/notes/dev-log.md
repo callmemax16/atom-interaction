@@ -2,10 +2,10 @@
 
 ## V2：中文解析器与架构约定
 
-问题：中文输入需要转换成执行器能识别的动作请求，不能直接操作关节。
-选择：固定词表先生成action/params字典；解析和执行分开，便于以后替换输入方式。
-结果：command_parser.py已实现，23项测试通过；A组两个仓库完成定向阅读。
-下次：补Validator功能测试，再按固定任务表改造常驻执行器。
+- 问题：中文输入需要转换成执行器能识别的动作请求，不能直接操作关节。
+- 选择：固定词表先生成action/params字典；解析和执行分开，便于以后替换输入方式。
+- 结果：command_parser.py已实现，23项测试通过；A组两个仓库完成定向阅读。
+- 下次：补Validator功能测试，再按固定任务表改造常驻执行器。
 
 ## V2任务1：Validator功能测试
 
@@ -46,20 +46,64 @@
 
 ## 任务6：统一动作请求和次数参数
 
-问题：`trajectory_executor.py` 原来只接收动作名，不能接收 `command_parser.py` 生成的 `action/params` 请求，也不能临时指定挥手次数。
+- 问题：`trajectory_executor.py` 原来只接收动作名，不能接收 `command_parser.py` 生成的 `action/params` 请求，也不能临时指定挥手次数。
+- 选择：修改 `validator.py`，让它同时兼容内部使用的字符串动作名和 `action/params` 字典。收到 `count` 后，只把它写入本次动作副本的 `repeat`，不修改 `motions.yaml` 中的默认动作。修改 `trajectory_executor.py`，让它把 `/atom/action_request` 收到的 JSON 文字还原成字典，再交给 `validator.py` 检查。
 
-选择：修改 `validator.py`，让它同时兼容内部使用的字符串动作名和 `action/params` 字典。收到 `count` 后，只把它写入本次动作副本的 `repeat`，不修改 `motions.yaml` 中的默认动作。修改 `trajectory_executor.py`，让它把 `/atom/action_request` 收到的 JSON 文字还原成字典，再交给 `validator.py` 检查。
+- 结果：`test/test_motion_validator.py` 的29项测试全部通过。发送 `count=2` 时，`trajectory_executor.py` 生成4个轨迹点，机器人实际挥手2轮；不提供 `count` 时仍生成6个轨迹点，证明 `motions.yaml` 中默认3轮没有被修改。字符串次数、11次和未知 `speed` 参数均被拒绝，机器人没有误动。
 
-结果：`test/test_motion_validator.py` 的29项测试全部通过。发送 `count=2` 时，`trajectory_executor.py` 生成4个轨迹点，机器人实际挥手2轮；不提供 `count` 时仍生成6个轨迹点，证明 `motions.yaml` 中默认3轮没有被修改。字符串次数、11次和未知 `speed` 参数均被拒绝，机器人没有误动。
-
-下一步：任务7把 `command_parser.py` 包装成独立ROS 2节点。该节点接收中文，把中文转换成统一请求，再通过 `/atom/action_request` 发送给 `trajectory_executor.py`。
+- 下一步：任务7把 `command_parser.py` 包装成独立ROS 2节点。该节点接收中文，把中文转换成统一请求，再通过 `/atom/action_request` 发送给 `trajectory_executor.py`。
 
 ## 任务7：接通独立中文指令节点
 
-问题：`command_parser.py` 只能把中文转换成字典，不能独立接收输入，也不能把请求交给 `trajectory_executor.py`，用户还看不到执行结果。
+- 问题：`command_parser.py` 只能把中文转换成字典，不能独立接收输入，也不能把请求交给 `trajectory_executor.py`，用户还看不到执行结果。
 
-选择：新增 `command_parser_node.py`。它在终端读取中文，调用 `command_parser.py` 生成 `action/params` 字典，转换成 JSON 后通过 `/atom/action_request` 发给 `trajectory_executor.py`。`trajectory_executor.py` 通过 `/atom/action_feedback` 返回开始、完成或失败状态。
+- 选择：新增 `command_parser_node.py`。它在终端读取中文，调用 `command_parser.py` 生成 `action/params` 字典，转换成 JSON 后通过 `/atom/action_request` 发给 `trajectory_executor.py`。`trajectory_executor.py` 通过 `/atom/action_feedback` 返回开始、完成或失败状态。
 
-结果：输入“挥手2次”后生成4个轨迹点，实际执行2轮并自动复位；输入“举右手”也能正确执行。空指令、“跳舞”、“不要挥手”和“举右手然后挥手”均被拒绝，机器人没有误动。中文节点能够连续接收指令，并显示收到、开始、完成和无法执行四类反馈。
+- 结果：输入“挥手2次”后生成4个轨迹点，实际执行2轮并自动复位；输入“举右手”也能正确执行。空指令、“跳舞”、“不要挥手”和“举右手然后挥手”均被拒绝，机器人没有误动。中文节点能够连续接收指令，并显示收到、开始、完成和无法执行四类反馈。
 
-下一步：检查任务6、7的测试和文件改动，然后提交Git。
+- 下一步：检查任务6、7的测试和文件改动，然后提交Git。
+
+## V2.5 任务9、10：本地模型与LLM解析程序
+
+- 问题:
+
+固定词表只能识别提前写好的说法，不能理解“请帮我挥两次手”这类自然中文。
+
+同时不能让模型直接控制机器人，必须限制它只生成统一的动作请求。
+
+- 选择:
+
+在本机安装Ollama，最终使用`qwen2.5:3b`。
+
+模型只负责把中文翻译成`action/params`格式，不读取关节状态，也不发送Goal。
+
+使用JSON Schema限制模型输出格式，实际动作仍由`MotionValidator`检查。
+
+新建`atom_interaction/llm_command_parser.py`：
+
+接收自然中文。
+通过Ollama的`/api/chat`接口调用`qwen2.5:3b`。
+从`message.content`读取模型生成的JSON。
+将JSON转换成Python字典。
+不支持、否定或组合指令使用`unsupported`拒绝。
+Ollama连接失败、请求超时和返回格式错误时报告错误。
+
+- 结果
+
+Ollama已在CPU模式运行，断网后仍可使用，证明模型保存在本机。
+
+`qwen2.5:1.5b`格式遵循不稳定，已改用`qwen2.5:3b`并删除旧模型。
+
+输入“请帮我挥两次手”得到：
+
+```python
+{'action': 'wave_right_hand', 'params': {'count': 2}}
+```
+
+空指令被拒绝，提示“指令不能为空”。
+
+“请跳舞”被拒绝，提示“不支持或不能安全执行这条指令”。
+
+- 下一步
+
+任务11继续检查LLM输出，确保模型生成的请求必须通过`MotionValidator`才能交给`trajectory_executor.py`执行。
