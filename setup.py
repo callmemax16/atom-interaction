@@ -40,6 +40,10 @@ setup(
                 'trajectory_executor = '
                 'atom_interaction.trajectory_executor:main'
             ),
+            (
+                'command_parser_node = '
+                'atom_interaction.command_parser_node:main'
+            ),
         ],
     },
 )
