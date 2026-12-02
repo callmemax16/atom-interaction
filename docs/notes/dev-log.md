@@ -107,3 +107,78 @@ Ollama已在CPU模式运行，断网后仍可使用，证明模型保存在本�
 - 下一步
 
 任务11继续检查LLM输出，确保模型生成的请求必须通过`MotionValidator`才能交给`trajectory_executor.py`执行。
+
+## V2.5 任务11～13：LLM接入ROS 2与安全验收
+
+### 问题
+
+`llm_command_parser.py` 已能调用本地Qwen生成`action/params`，但还没有接入`command_parser_node.py`。
+
+不能让Qwen直接控制机器人。Qwen生成的请求必须继续经过`validator.py`，合法后才能由`trajectory_executor.py`发送Goal。
+
+测试中还发现：
+
+- “不要挥手”曾被Qwen错误翻译成`reset`。
+- “先举右手再挥手”曾被错误翻译成单个举手动作。
+- Qwen与Gazebo同时运行时，默认4096上下文占用资源较多，曾出现30秒和60秒超时。
+
+### 选择
+
+任务11：
+
+- 保留现有`MotionValidator`作为最终安全检查。
+- 用Qwen真实输出验证`action/params`能直接交给Validator。
+- 不把Ollama逻辑写进`validator.py`，保证Validator仍可独立测试。
+
+任务12：
+
+- 修改`command_parser_node.py`，增加ROS 2参数`parser_mode`。
+- `fixed`模式继续调用`command_parser.py`。
+- `llm`模式调用`llm_command_parser.py`。
+- 两种模式都向`/atom/action_request`发布相同格式的JSON。
+- 在`package.xml`中声明`python3-requests`运行依赖。
+
+任务13：
+
+- 在调用Qwen前，确定性拒绝包含否定词的指令。
+- 一句话中出现两种动作时直接拒绝。
+- JSON Schema只限制`count`必须是整数，不再限制1～10；Qwen保留原始次数，由Validator判断是否越界。
+- 将Qwen上下文从4096缩小到1024，最大输出限制为64 Token。
+- 默认请求超时改为90秒，适应CPU模式与Gazebo同时运行。
+
+### 结果
+
+真实兼容性检查：
+
+- “请帮我挥两次手”被Qwen转换为`wave_right_hand`和`count=2`。
+- Validator接收请求后得到动作副本`repeat=2`。
+
+ROS 2通信检查：
+
+- `fixed`和`llm`两种模式均能启动。
+- LLM模式向`/atom/action_request`发布正确JSON。
+- Ollama超时时，中文节点显示明确错误，未发布动作请求。
+
+真实Gazebo闭环：
+
+- 自然中文“请帮我挥两次手”成功执行。
+- `trajectory_executor.py`生成4个轨迹点，完成两轮挥手。
+- 控制器报告成功后，实际关节角度检查通过。
+- 自动执行`reset`，复位角度检查通过。
+- `/atom/action_feedback`最终返回“执行完成”。
+
+安全检查：
+
+- “不要挥手”立即拒绝，提示“否定指令不会执行”。
+- “先举右手再挥手”立即拒绝，提示“一次只能执行一个动作”。
+- 未向`trajectory_executor.py`发布请求，机器人没有误动。
+- 未知和越界指令能够被解析层或Validator拒绝。
+
+回归检查：
+
+- `test_command_parser.py`和`test_motion_validator.py`共52项测试通过。
+- `atom_interaction`重新构建成功。
+
+### 下一步
+
+任务14：编写统一launch文件，一条命令启动Gazebo、`trajectory_executor.py`和LLM模式的`command_parser_node.py`。

@@ -6,6 +6,20 @@ import requests
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 DEFAULT_MODEL = "qwen2.5:3b"
 
+NEGATIVE_MARKERS = (
+    "不要",
+    "别",
+    "不许",
+    "禁止",
+    "停止",
+)
+
+ACTION_KEYWORD_GROUPS = (
+    ("复位", "恢复初始姿态"),
+    ("举右手", "抬右手", "举起右手", "抬起右手"),
+    ("挥手", "右手挥手"),
+)
+
 SYSTEM_PROMPT = """
 你是机器人中文指令翻译器。
 你只能翻译指令，不能解释，也不能控制机器人。
@@ -15,7 +29,7 @@ SYSTEM_PROMPT = """
 举右手、抬右手 -> raise_right_arm
 挥手、右手挥手 -> wave_right_hand
 
-如果用户指定挥手次数，把次数放入params.count。
+如果用户指定挥手次数，把用户要求的原始整数原样放入params.count，即使超出1到10也不能自行修改。次数是否允许由后续校验器判断。
 如果指令不支持、是否定指令或包含多个动作，
 将action设为unsupported。
 """
@@ -37,8 +51,6 @@ OUTPUT_SCHEMA = {
             "properties": {
                 "count": {
                     "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10,
                 }
             },
             "additionalProperties": False,
@@ -48,8 +60,23 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
+def reject_unsafe_text(text):
+    for marker in NEGATIVE_MARKERS:
+        if marker in text:
+            raise ValueError("否定指令不会执行")
 
-def parse_llm_command(text, model=DEFAULT_MODEL, timeout=30):
+    matched_actions = 0
+
+    for keywords in ACTION_KEYWORD_GROUPS:
+        for keyword in keywords:
+            if keyword in text:
+                matched_actions += 1
+                break
+
+    if matched_actions > 1:
+        raise ValueError("一次只能执行一个动作")
+
+def parse_llm_command(text, model=DEFAULT_MODEL, timeout=90):
     if not isinstance(text, str):
         raise ValueError("指令必须是文字")
 
@@ -57,6 +84,8 @@ def parse_llm_command(text, model=DEFAULT_MODEL, timeout=30):
 
     if not text:
         raise ValueError("指令不能为空")
+
+    reject_unsafe_text(text)
 
     payload = {
         "model": model,
@@ -74,6 +103,8 @@ def parse_llm_command(text, model=DEFAULT_MODEL, timeout=30):
         "format": OUTPUT_SCHEMA,
         "options": {
             "temperature": 0,
+            "num_ctx": 1024,
+            "num_predict": 64,
         },
     }
 

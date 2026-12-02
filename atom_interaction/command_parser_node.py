@@ -6,11 +6,23 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 from atom_interaction.command_parser import parse_command
+from atom_interaction.llm_command_parser import parse_llm_command
 
 
 class CommandParserNode(Node):
+
     def __init__(self):
         super().__init__("command_parser_node")
+
+        self.declare_parameter("parser_mode", "fixed")
+        self.parser_mode = self.get_parameter(
+            "parser_mode"
+        ).value
+
+        if self.parser_mode not in ("fixed", "llm"):
+            raise ValueError(
+                "parser_mode必须是fixed或llm"
+            )
 
         self.request_publisher = self.create_publisher(
             String,
@@ -32,7 +44,7 @@ class CommandParserNode(Node):
         self.input_thread.start()
 
         self.get_logger().info(
-            "中文指令节点已启动，可以连续输入指令"
+            f"中文指令节点已启动，解析模式：{self.parser_mode}"
         )
 
     def _input_loop(self):
@@ -47,7 +59,10 @@ class CommandParserNode(Node):
             )
 
             try:
-                request = parse_command(text)
+                if self.parser_mode == "llm":
+                    request = parse_llm_command(text)
+                else:
+                    request = parse_command(text)
             except ValueError as error:
                 self.get_logger().error(
                     f"无法执行：{error}"
