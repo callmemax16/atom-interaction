@@ -272,7 +272,7 @@ Ollama继续由系统的`ollama.service`管理，不强行放进ROS launch。
 
 补充结果：全新目录运行 `setup_local.sh` 成功锁定上游 commit、确认依赖并构建三个包。关闭 Ollama 后，中文节点明确报告连接被拒绝，`/atom/action_request` 没有消息，机器人不会误动。
 
-下一步：录制30～60秒最终演示视频；确认视频和GitHub页面后push。
+后续结果：最终演示视频已录制并保存，项目已push到GitHub。
 
 补充修复：最终录屏时，Gazebo和Qwen同时占用4核CPU，两次超过90秒。只把LLM等待上限改为180秒，不改变模型、提示词、校验或动作逻辑。
 
