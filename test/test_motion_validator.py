@@ -45,6 +45,7 @@ def test_valid_motion(configs):
 
     assert result == motions["actions"]["raise_right_arm"]
 
+
 def test_unknown_motion(configs):
     limits, motions = configs
     validator = MotionValidator(limits, motions)
@@ -61,6 +62,7 @@ def test_busy_rejects_motion(configs):
     # 动作本身合法，但处于忙碌状态，仍然应该拒绝。
     with pytest.raises(ValueError, match="当前已有动作正在执行"):
         validator.validate("raise_right_arm", is_busy=True)
+
 
 @pytest.mark.parametrize("bad_repeat", [0, 11, 1.5, True])
 def test_invalid_repeat(configs, bad_repeat):
@@ -87,6 +89,7 @@ def test_joint_out_of_limits(configs, bad_offset):
     with pytest.raises(ValueError, match="超出限位"):
         validator.validate("raise_right_arm")
 
+
 @pytest.mark.parametrize(
     "bad_joint_name, expected_message",
     [
@@ -105,6 +108,7 @@ def test_invalid_joint_name(configs, bad_joint_name, expected_message):
     with pytest.raises(ValueError, match=expected_message):
         validator.validate("raise_right_arm")
 
+
 @pytest.mark.parametrize("bad_duration", [0, -1, "3", True])
 def test_invalid_duration(configs, bad_duration):
     limits, motions = configs
@@ -115,6 +119,7 @@ def test_invalid_duration(configs, bad_duration):
 
     with pytest.raises(ValueError, match="duration"):
         validator.validate("raise_right_arm")
+
 
 @pytest.mark.parametrize("valid_offset", [-0.87, 3.14])
 def test_joint_at_limits(configs, valid_offset):
@@ -127,6 +132,7 @@ def test_joint_at_limits(configs, valid_offset):
     result = validator.validate("raise_right_arm")
 
     assert result == motions["actions"]["raise_right_arm"]
+
 
 def test_result_does_not_change_original(configs):
     limits, motions = configs
@@ -142,6 +148,7 @@ def test_result_does_not_change_original(configs):
     original = motions["actions"]["raise_right_arm"]
     assert original["repeat"] == 1
     assert original["points"][0]["joints"]["right_elbow_pitch_joint"] == -0.6
+
 
 def add_wave_motion(motions):
     wave = deepcopy(

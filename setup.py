@@ -29,9 +29,9 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='jiawen',
-    maintainer_email='wangjiawen2005daisy@gmail.com',
-    description='TODO: Package description',
+    maintainer='callmemax16',
+    maintainer_email='callmemax16@users.noreply.github.com',
+    description='Safe local-LLM Chinese command pipeline for Atom ROS 2',
     license='Apache-2.0',
     extras_require={
         'test': [
@@ -51,7 +51,7 @@ setup(
             (
                 'command_input = '
                 'atom_interaction.command_input:main'
-            ),      
+            ),
         ],
     },
 )

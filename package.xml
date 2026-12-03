@@ -3,8 +3,8 @@
 <package format="3">
   <name>atom_interaction</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="wangjiawen2005daisy@gmail.com">jiawen</maintainer>
+  <description>Safe local-LLM Chinese command pipeline for Atom ROS 2</description>
+  <maintainer email="callmemax16@users.noreply.github.com">callmemax16</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>

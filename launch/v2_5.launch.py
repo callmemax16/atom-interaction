@@ -44,7 +44,7 @@ def generate_launch_description():
 
     llm_timeout_argument = DeclareLaunchArgument(
         "llm_timeout",
-        default_value="90",
+        default_value="180",
         description="等待Ollama返回的最长秒数",
     )
 

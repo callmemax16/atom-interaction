@@ -20,7 +20,7 @@ class CommandParserNode(Node):
         self.declare_parameter("parser_mode", "llm")
         self.declare_parameter("ollama_url", OLLAMA_URL)
         self.declare_parameter("llm_model", DEFAULT_MODEL)
-        self.declare_parameter("llm_timeout", 90)
+        self.declare_parameter("llm_timeout", 180)
 
         self.parser_mode = self.get_parameter(
             "parser_mode"

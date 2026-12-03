@@ -1,0 +1,51 @@
+V2.5 unified launch demonstration excerpt
+Environment: Ubuntu 22.04 / ROS 2 Humble / Ollama 0.40.19 / qwen2.5:3b
+
+[command_parser_node] 收到中文指令：请帮我挥两次手
+[command_parser_node] 解析完成：wave_right_hand
+[trajectory_executor] 发送动作 wave_right_hand：4 个轨迹点
+[atom_w_p3_joint_trajectory_controller] Accepted new action goal
+[trajectory_executor] 动作 wave_right_hand 已被接受，等待执行结果
+[atom_w_p3_joint_trajectory_controller] Goal reached, success!
+[trajectory_executor] 控制器报告动作 wave_right_hand 成功，等待新关节状态确认到位
+[trajectory_executor] 动作 wave_right_hand 实际角度检查通过
+[trajectory_executor] 开始自动复位，复位及检查期间继续保持忙碌
+[trajectory_executor] 发送动作 reset：1 个轨迹点
+[atom_w_p3_joint_trajectory_controller] Accepted new action goal
+[atom_w_p3_joint_trajectory_controller] Goal reached, success!
+[trajectory_executor] 控制器报告动作 reset 成功，等待新关节状态确认到位
+[trajectory_executor] 动作 reset 实际角度检查通过
+[trajectory_executor] 动作及所需复位均已到位，恢复空闲
+
+Safety rejection excerpts
+
+[command_parser_node] 收到指令：不要挥手
+[command_parser_node] 无法执行：否定指令不会执行
+
+[command_parser_node] 收到指令：先举右手再挥手
+[command_parser_node] 无法执行：一次只能执行一个动作
+
+Fault-injection excerpts
+
+[trajectory_executor] 控制器拒绝了目标
+通过：目标被拒绝后恢复空闲，并能接收下一条请求
+
+[trajectory_executor] 动作 raise_right_arm 执行未成功：状态=6，错误码=-4，原因=测试用：运动误差超限
+通过：执行失败后恢复空闲，并能接收下一条请求
+
+[trajectory_executor] 动作结束后1秒未收到新关节状态，无法确认到位
+通过：等待状态超时后报错，并恢复空闲
+
+Ollama-off safety test
+
+systemctl is-active ollama
+inactive
+
+[command_parser_node] 收到中文指令：请帮我挥两次手
+[command_parser_node] 无法执行：无法调用本地Ollama：Connection refused
+
+/atom/action_feedback:
+data: '无法执行：无法调用本地Ollama：Connection refused'
+
+/atom/action_request:
+(no message)

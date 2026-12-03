@@ -13,7 +13,6 @@ COMMANDS = {
 
 def parse_command(text):
     """Translate supported Chinese text into a motion request."""
-
     if not isinstance(text, str):
         raise ValueError("指令必须是文字")
 

@@ -157,7 +157,6 @@ class TrajectoryExecutor(Node):
 
         return goal
 
-
     # 收到统一请求，解析JSON，校验通过后开始执行。
     def _on_request(self, msg):
         request_text = msg.data.strip()
@@ -389,6 +388,7 @@ class TrajectoryExecutor(Node):
         self.current_action = None
         self.current_goal = None
         self.latest_angles = {}
+
 
 # 启动常驻节点，退出时清理资源。
 def main(args=None):

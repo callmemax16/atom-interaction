@@ -21,7 +21,6 @@ class MotionValidator:
 
     def validate(self, request, is_busy=False):
         """Parse and validate a request, then return an action copy."""
-
         action_name, params = self._parse_request(request)
 
         if is_busy:
@@ -68,7 +67,6 @@ class MotionValidator:
 
     def _parse_request(self, request):
         """Split an action name or request into action and parameters."""
-
         if isinstance(request, str):
             action_name = request.strip()
 

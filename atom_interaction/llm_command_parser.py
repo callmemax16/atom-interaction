@@ -59,6 +59,7 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
+
 def reject_unsafe_text(text):
     for marker in NEGATIVE_MARKERS:
         if marker in text:
@@ -75,10 +76,11 @@ def reject_unsafe_text(text):
     if matched_actions > 1:
         raise ValueError("一次只能执行一个动作")
 
+
 def parse_llm_command(
     text,
     model=DEFAULT_MODEL,
-    timeout=90,
+    timeout=180,
     ollama_url=OLLAMA_URL,
 ):
     if not isinstance(text, str):
