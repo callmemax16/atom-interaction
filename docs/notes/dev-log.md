@@ -182,3 +182,82 @@ ROS 2通信检查：
 ### 下一步
 
 任务14：编写统一launch文件，一条命令启动Gazebo、`trajectory_executor.py`和LLM模式的`command_parser_node.py`。
+
+## V2.5 任务14：统一launch和中文输入入口
+
+### 问题
+
+此前启动完整系统需要按顺序打开多个终端，分别启动Gazebo、`trajectory_executor.py`和`command_parser_node.py`。
+
+`command_parser_node.py`还直接使用`input()`读取自己的终端。被launch启动后，它不能可靠地从另一个终端接收中文输入。
+
+Ollama地址、Qwen模型标签和超时时间也写在代码默认值中，launch无法统一传入。
+
+### 选择
+
+新建`launch/v2_5.launch.py`：
+
+- 使用`IncludeLaunchDescription`复用上游`atom_gazebo.launch.py`。
+- 启动`trajectory_executor`。
+- 启动`command_parser_node`。
+- 默认使用`llm`解析模式。
+- 传入Ollama地址、`qwen2.5:3b`模型标签和90秒超时。
+
+新建`atom_interaction/command_input.py`：
+
+- 在终端2连续读取中文。
+- 向`/atom/text_command`发布文字。
+- 订阅`/atom/action_feedback`并显示解析和执行结果。
+
+修改`atom_interaction/command_parser_node.py`：
+
+- 不再直接使用`input()`。
+- 订阅`/atom/text_command`。
+- 根据`fixed`或`llm`模式解析中文。
+- 解析失败时向`/atom/action_feedback`发布错误。
+- 将结构化请求发布到`/atom/action_request`。
+
+修改`atom_interaction/llm_command_parser.py`：
+
+- 允许调用者传入Ollama地址、模型标签和超时时间。
+
+修改`setup.py`：
+
+- 安装`launch/*.launch.py`。
+- 注册`command_input`可执行程序。
+
+修改`package.xml`：
+
+- 声明运行统一launch需要`atom_gazebo`。
+
+Ollama继续由系统的`ollama.service`管理，不强行放进ROS launch。
+
+### 结果
+
+构建成功后，包中存在三个可执行程序：
+
+- `command_input`
+- `command_parser_node`
+- `trajectory_executor`
+
+安装目录中能够找到：
+
+- `launch/v2_5.launch.py`
+- `config/motions.yaml`
+- `config/w_p3_joint_limits.yaml`
+
+终端1使用一条命令：
+
+`ros2 launch atom_interaction v2_5.launch.py`
+
+成功启动Atom Gazebo、动作执行节点和LLM中文解析节点。
+
+终端2运行：
+
+`ros2 run atom_interaction command_input`
+
+能够连续输入自然中文。“请帮我挥两次手”成功完成两轮挥手、实际关节角度检查和自动复位，并在终端2收到执行反馈。
+
+### 下一步
+
+任务15：完成V2.5最终代码、功能、复现、文档、证据、隐私和GitHub发布验收。

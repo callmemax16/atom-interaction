@@ -22,6 +22,10 @@ setup(
             'share/' + package_name + '/config',
             glob('config/*.yaml'),
         ),
+        (
+            'share/' + package_name + '/launch',
+            glob('launch/*.launch.py'),
+        ),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -44,6 +48,10 @@ setup(
                 'command_parser_node = '
                 'atom_interaction.command_parser_node:main'
             ),
+            (
+                'command_input = '
+                'atom_interaction.command_input:main'
+            ),      
         ],
     },
 )

@@ -1,12 +1,15 @@
 import json
-from threading import Thread
 
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 
 from atom_interaction.command_parser import parse_command
-from atom_interaction.llm_command_parser import parse_llm_command
+from atom_interaction.llm_command_parser import (
+    DEFAULT_MODEL,
+    OLLAMA_URL,
+    parse_llm_command,
+)
 
 
 class CommandParserNode(Node):
@@ -14,9 +17,22 @@ class CommandParserNode(Node):
     def __init__(self):
         super().__init__("command_parser_node")
 
-        self.declare_parameter("parser_mode", "fixed")
+        self.declare_parameter("parser_mode", "llm")
+        self.declare_parameter("ollama_url", OLLAMA_URL)
+        self.declare_parameter("llm_model", DEFAULT_MODEL)
+        self.declare_parameter("llm_timeout", 90)
+
         self.parser_mode = self.get_parameter(
             "parser_mode"
+        ).value
+        self.ollama_url = self.get_parameter(
+            "ollama_url"
+        ).value
+        self.llm_model = self.get_parameter(
+            "llm_model"
+        ).value
+        self.llm_timeout = self.get_parameter(
+            "llm_timeout"
         ).value
 
         if self.parser_mode not in ("fixed", "llm"):
@@ -30,57 +46,57 @@ class CommandParserNode(Node):
             10,
         )
 
-        self.feedback_subscription = self.create_subscription(
+        self.feedback_publisher = self.create_publisher(
             String,
             "/atom/action_feedback",
-            self._on_feedback,
             10,
         )
 
-        self.input_thread = Thread(
-            target=self._input_loop,
-            daemon=True,
+        self.text_subscription = self.create_subscription(
+            String,
+            "/atom/text_command",
+            self._on_text_command,
+            10,
         )
-        self.input_thread.start()
 
         self.get_logger().info(
-            f"中文指令节点已启动，解析模式：{self.parser_mode}"
+            f"中文解析节点已启动，解析模式：{self.parser_mode}"
         )
 
-    def _input_loop(self):
-        while rclpy.ok():
-            try:
-                text = input("请输入中文指令> ")
-            except EOFError:
-                return
+    def _on_text_command(self, msg):
+        text = msg.data
 
-            self.get_logger().info(
-                f"收到指令：{text}"
-            )
+        self.get_logger().info(
+            f"收到中文指令：{text}"
+        )
 
-            try:
-                if self.parser_mode == "llm":
-                    request = parse_llm_command(text)
-                else:
-                    request = parse_command(text)
-            except ValueError as error:
-                self.get_logger().error(
-                    f"无法执行：{error}"
+        try:
+            if self.parser_mode == "llm":
+                request = parse_llm_command(
+                    text,
+                    model=self.llm_model,
+                    timeout=self.llm_timeout,
+                    ollama_url=self.ollama_url,
                 )
-                continue
+            else:
+                request = parse_command(text)
+        except ValueError as error:
+            feedback = String()
+            feedback.data = f"无法执行：{error}"
+            self.feedback_publisher.publish(feedback)
+            self.get_logger().error(feedback.data)
+            return
 
-            message = String()
-            message.data = json.dumps(
-                request,
-                ensure_ascii=False,
-            )
-            self.request_publisher.publish(message)
+        message = String()
+        message.data = json.dumps(
+            request,
+            ensure_ascii=False,
+        )
+        self.request_publisher.publish(message)
 
-    def _on_feedback(self, msg):
-        if msg.data.startswith("无法执行"):
-            self.get_logger().error(msg.data)
-        else:
-            self.get_logger().info(msg.data)
+        self.get_logger().info(
+            f"解析完成：{request['action']}"
+        )
 
 
 def main(args=None):

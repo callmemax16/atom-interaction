@@ -1,5 +1,4 @@
 import json
-
 import requests
 
 
@@ -76,7 +75,12 @@ def reject_unsafe_text(text):
     if matched_actions > 1:
         raise ValueError("一次只能执行一个动作")
 
-def parse_llm_command(text, model=DEFAULT_MODEL, timeout=90):
+def parse_llm_command(
+    text,
+    model=DEFAULT_MODEL,
+    timeout=90,
+    ollama_url=OLLAMA_URL,
+):
     if not isinstance(text, str):
         raise ValueError("指令必须是文字")
 
@@ -110,7 +114,7 @@ def parse_llm_command(text, model=DEFAULT_MODEL, timeout=90):
 
     try:
         response = requests.post(
-            OLLAMA_URL,
+            ollama_url,
             json=payload,
             timeout=timeout,
         )
